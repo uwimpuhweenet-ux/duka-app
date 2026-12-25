@@ -4,17 +4,21 @@ on:
   push:
     paths:
       - "app/**"
+      - ".github/workflows/build.yml"
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
-        with:
-          workdir: app
-          buildozer_version: stable
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
+          pip3 install --upgrade buildozer cython==0.29.33 virtualenv
+      - name: Build APK
+        working-directory: app
+        run: yes | buildozer android debug
       - uses: actions/upload-artifact@v4
         with:
           name: duka-apk
-          path: ${{ steps.buildozer.outputs.filename }}
+          path: app/bin/*.apk
