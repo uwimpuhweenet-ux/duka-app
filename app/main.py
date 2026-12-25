@@ -7,17 +7,16 @@ from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 
-PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
+PATH = "/sdcard/Download/data.json"
 if not os.path.exists(PATH):
-    default = {"stock":{"Isukari":20,"Umuceri":15,"Amavuta":10},"prices":{"Isukari":1500,"Umuceri":1800,"Amavuta":2500},"costs":{"Isukari":1200,"Umuceri":1500,"Amavuta":2000},"sales":0,"profit":0,"expenses":0,"history":[]}
-    with open(PATH, "w") as f:
-        json.dump(default, f)
+    PATH = "data.json"
 
 class Duka(App):
     def build(self):
         with open(PATH) as f:
-            self.d = json.load(f)
+        self.d = json.load(f)
         self.d.setdefault("expenses", 0)
+        self.d.setdefault("units", {"Isukari":"kg","Umuceri":"kg","Amavuta":"L","icyayi":"ipaki"})
         self.mode = None
         box = BoxLayout(orientation="vertical", padding=10, spacing=8)
         self.info = Label(text="Hitamo button", font_size=18, size_hint_y=0.35)
