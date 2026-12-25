@@ -2,44 +2,28 @@ name: Build APK
 on: [push, workflow_dispatch]
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install dependencies
-        run: |
-          sudo apt update
-          sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
-          pip install --upgrade pip
-          pip install buildozer==1.5.0 cython==0.29.36
-      - name: Accept licenses
-        run: |
-          for d in ~/.android/licenses ~/.buildozer/android/platform/android-sdk/licenses; do
-            mkdir -p $d
-            printf "8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > $d/android-sdk-license
-            printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > $d/android-sdk-preview-license
-            printf "d975f751698a77b662f1254ddbeed3901e976f5a\n" > $d/android-sdk-arm-dbt-license
-          done
-      - name: Build APK
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Fix spec
         working-directory: app
         run: |
           python3 - << 'PY'
           import re
-          s=open('buildozer.spec').read()
-          s=re.sub(r'(?m)^[#\s]*(android\.(api|minapi|sdk|ndk|build_tools_version)|p4a\.branch)\s*=.*\n','',s)
-          s=s.replace('[app]','[app]\nandroid.api = 33\nandroid.minapi = 24\nandroid.sdk = 33\nandroid.ndk = 25b\nandroid.build_tools_version = 33.0.2\np4a.branch = v2024.01.21',1)
-          open('buildozer.spec','w').write(s)
+          s = open('buildozer.spec').read()
+          s = re.sub(r'(?m)^[#\s]*(android\.(api|minapi|sdk|ndk|build_tools_version)|p4a\.branch)\s*=.*\n', '', s)
+          s = s.replace('[app]', '[app]\nandroid.api = 33\nandroid.minapi = 24\nandroid.sdk = 33\nandroid.ndk = 25b\nandroid.build_tools_version = 33.0.2\np4a.branch = v2024.01.21', 1)
+          open('buildozer.spec', 'w').write(s)
           PY
-          set -o pipefail
-          yes | buildozer android debug 2>&1 | tail -n 300
+      - name: Build with Buildozer
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
+        with:
+          workdir: app
+          buildozer_version: 1.5.0
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: duka-apk
-          path: app/bin/*.apk
+          path: ${{ steps.buildozer.outputs.filename }}
