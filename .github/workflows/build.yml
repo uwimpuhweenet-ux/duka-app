@@ -27,13 +27,13 @@ jobs:
       - name: Build APK
         working-directory: app
         run: |
-          sed -i 's/^android.api =.*/android.api = 33/' buildozer.spec
-          sed -i 's/^android.minapi =.*/android.minapi = 24/' buildozer.spec
-          sed -i 's/^android.sdk =.*/android.sdk = 33/' buildozer.spec
-          sed -i 's/^android.ndk =.*/android.ndk = 25b/' buildozer.spec
-          sed -i '/^android.build_tools_version/d' buildozer.spec
+          sed -i 's/^#* *android.api =.*/android.api = 33/' buildozer.spec
+          sed -i 's/^#* *android.minapi =.*/android.minapi = 24/' buildozer.spec
+          sed -i 's/^#* *android.sdk =.*/android.sdk = 33/' buildozer.spec
+          sed -i 's/^#* *android.ndk =.*/android.ndk = 25b/' buildozer.spec
+          sed -i '/android.build_tools_version/d' buildozer.spec
           sed -i '/^android.api =.*/a android.build_tools_version = 33.0.2' buildozer.spec
-          grep -E '^android\.(api|minapi|sdk|ndk|build_tools)' buildozer.spec
+          grep -E '^android\.' buildozer.spec || true
           set -o pipefail
           echo y | buildozer android debug 2>&1 | tail -n 300
       - name: Upload APK
