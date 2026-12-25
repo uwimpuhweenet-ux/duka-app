@@ -17,7 +17,7 @@ jobs:
           sudo apt update
           sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
           pip install --upgrade pip
-          pip install buildozer cython==0.29.36
+          pip install buildozer==1.5.0 cython==0.29.36
       - name: Accept licenses
         run: |
           mkdir -p ~/.android/licenses
@@ -27,13 +27,14 @@ jobs:
       - name: Build APK
         working-directory: app
         run: |
-          sed -i 's/^#* *android.api =.*/android.api = 33/' buildozer.spec
-          sed -i 's/^#* *android.minapi =.*/android.minapi = 24/' buildozer.spec
-          sed -i 's/^#* *android.sdk =.*/android.sdk = 33/' buildozer.spec
-          sed -i 's/^#* *android.ndk =.*/android.ndk = 25b/' buildozer.spec
-          sed -i '/android.build_tools_version/d' buildozer.spec
-          sed -i '/^android.api =.*/a android.build_tools_version = 33.0.2' buildozer.spec
-          grep -E '^android\.' buildozer.spec || true
+          python3 - << 'PY'
+          import re
+          s=open('buildozer.spec').read()
+          s=re.sub(r'(?m)^[#\s]*(android\.(api|minapi|sdk|ndk|build_tools_version)|p4a\.branch)\s*=.*\n','',s)
+          s=s.replace('[app]','[app]\nandroid.api = 33\nandroid.minapi = 24\nandroid.sdk = 33\nandroid.ndk = 25b\nandroid.build_tools_version = 33.0.2\np4a.branch = v2024.01.21',1)
+          open('buildozer.spec','w').write(s)
+          print([l for l in s.splitlines() if l.startswith(('android.','p4a.'))])
+          PY
           set -o pipefail
           echo y | buildozer android debug 2>&1 | tail -n 300
       - name: Upload APK
