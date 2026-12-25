@@ -20,10 +20,12 @@ jobs:
           pip install buildozer==1.5.0 cython==0.29.36
       - name: Accept licenses
         run: |
-          mkdir -p ~/.android/licenses
-          echo "8933bad161af4178b1185d1a37fbf41ea5269c55" > ~/.android/licenses/android-sdk-license
-          echo "d56f5187479451eabf01fb78af6dfcb131a6481e" >> ~/.android/licenses/android-sdk-license
-          echo "24333f8a63b6825ea9c5514f83c2829b004d1fee" >> ~/.android/licenses/android-sdk-license
+          for d in ~/.android/licenses ~/.buildozer/android/platform/android-sdk/licenses; do
+            mkdir -p $d
+            printf "8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > $d/android-sdk-license
+            printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > $d/android-sdk-preview-license
+            printf "d975f751698a77b662f1254ddbeed3901e976f5a\n" > $d/android-sdk-arm-dbt-license
+          done
       - name: Build APK
         working-directory: app
         run: |
@@ -33,10 +35,9 @@ jobs:
           s=re.sub(r'(?m)^[#\s]*(android\.(api|minapi|sdk|ndk|build_tools_version)|p4a\.branch)\s*=.*\n','',s)
           s=s.replace('[app]','[app]\nandroid.api = 33\nandroid.minapi = 24\nandroid.sdk = 33\nandroid.ndk = 25b\nandroid.build_tools_version = 33.0.2\np4a.branch = v2024.01.21',1)
           open('buildozer.spec','w').write(s)
-          print([l for l in s.splitlines() if l.startswith(('android.','p4a.'))])
           PY
           set -o pipefail
-          echo y | buildozer android debug 2>&1 | tail -n 300
+          yes | buildozer android debug 2>&1 | tail -n 300
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
