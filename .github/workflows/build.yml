@@ -22,11 +22,14 @@ jobs:
       - name: Prepare Android SDK
         run: |
           test -n "$ANDROID_HOME"
-          sudo chown -R "$USER" "$ANDROID_HOME"
           SDKM=$(find "$ANDROID_HOME" -name sdkmanager -type f | head -n 1)
           test -n "$SDKM"
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "build-tools;33.0.2" "platforms;android-33" "platform-tools" "ndk;25.2.9519653"
+          sudo mkdir -p "$ANDROID_HOME/tools/bin"
+          printf '#!/bin/sh\nexec "%s" "$@"\n' "$SDKM" | sudo tee "$ANDROID_HOME/tools/bin/sdkmanager" > /dev/null
+          sudo chmod +x "$ANDROID_HOME/tools/bin/sdkmanager"
+          "$ANDROID_HOME/tools/bin/sdkmanager" --version
           test -d "$ANDROID_HOME/build-tools/33.0.2"
           test -d "$ANDROID_HOME/platforms/android-33"
           test -d "$ANDROID_HOME/ndk/25.2.9519653"
